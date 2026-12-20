@@ -1,0 +1,22 @@
+account:
+  # ----- Account configuration -----
+  code: "dev"
+  name: "datalake-dev"
+  account: "000000000000"
+  region: "ap-southeast-2"
+  description: "dev account for datalake"
+  bootstrap:
+    state_bucket: "s3-stockland-sy-dl-d-pulumi-bootstrap"
+    parent_role: "PulumiPocDeployParentRole"
+  tags:
+    account_code: "dev"
+
+  resources:
+    bucket:
+      poc-bucket: 
+        name: "s3-stockland-sy-dl-d-pulumi-poc"
+        region: "ap-southeast-2"
+        tags:
+          resource_level: "account"
+          resource_name: "s3-stockland-sy-dl-d-pulumi-poc"
+

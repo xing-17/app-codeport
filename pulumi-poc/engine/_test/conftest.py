@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from engine.workspace import workspace as workspace_module
-from engine.workspace.workspace import Workspace
+from workspace import workspace as workspace_module
+from workspace.workspace import Workspace
 
 from ._harness import AppTree, PulumiHarness
 
@@ -20,7 +20,7 @@ def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[AppTree]:
     monkeypatch.setattr(
         workspace_module,
         "__file__",
-        str(_home / "engine" / "workspace" / "workspace.py"),
+        str(_home / "workspace" / "workspace.py"),
     )
     Workspace.load.cache_clear()
     yield AppTree(_home)

@@ -8,17 +8,8 @@ import pytest
 from pulumi_aws.ec2 import Vpc
 from pulumi_aws.s3 import Bucket
 
-from engine import (
-    ModulesGraph,
-    NotFoundError,
-    StackComponent,
-    StackContext,
-    StackCoord,
-    StackFramework,
-    StackOutputError,
-    StackProgram,
-    Workspace,
-)
+from engine import StackComponent, StackContext, StackFramework, StackOutputError, StackProgram
+from workspace import ModulesGraph, NotFoundError, StackCoord, Workspace
 
 from ._harness import AppTree, PulumiHarness
 
@@ -75,34 +66,34 @@ STACKS: dict[str, type[StackFramework]] = {
 
 
 @pytest.fixture
-def snt(app: AppTree) -> AppTree:
+def dl(app: AppTree) -> AppTree:
     app.add_platform(
-        "snt",
+        "dl",
         resources={
             "vpc": {"main": {"cidr": "10.0.0.0/16"}},
-            "bucket": {"data": {"name": "snt-data"}},
+            "bucket": {"data": {"name": "dl-data"}},
         },
         tags={"team": "platform"},
     )
     app.add_account(
-        "snt",
+        "dl",
         "prod",
         account="111111111111",
-        resources={"bucket": {"data": {"name": "snt-prod-data"}}},
+        resources={"bucket": {"data": {"name": "dl-prod-data"}}},
         tags={"env": "prod"},
     )
-    app.add_account("snt", "dev", account="222222222222", region="us-east-1", tags={"env": "dev"})
-    app.add_module("snt", "network", env={"NETWORK_MODE": "n"})
-    app.add_module("snt", "storage", upstream=("network",), env={"STORAGE_MODE": "s"})
-    app.add_module("snt", "lonely")
+    app.add_account("dl", "dev", account="222222222222", region="us-east-1", tags={"env": "dev"})
+    app.add_module("dl", "network", env={"NETWORK_MODE": "n"})
+    app.add_module("dl", "storage", upstream=("network",), env={"STORAGE_MODE": "s"})
+    app.add_module("dl", "lonely")
     return app
 
 
 def _run_stack(engine: PulumiHarness, account: str, module: str, upstream: dict | None = None):
     # What `pulumi up` does: select the stack, then run the module's program
-    _coord = StackCoord(platform="snt", account=account, module=module)
+    _coord = StackCoord(platform="dl", account=account, module=module)
     _references = {
-        StackCoord("snt", account, _up).qualified_stackname: _outputs
+        StackCoord("dl", account, _up).qualified_stackname: _outputs
         for _up, _outputs in (upstream or {}).items()
     }
     engine.start(_coord, stack_references=_references)
@@ -112,7 +103,7 @@ def _run_stack(engine: PulumiHarness, account: str, module: str, upstream: dict 
 def _deploy(engine: PulumiHarness, account: str, modules: list[str]) -> dict[str, dict[str, Any]]:
     # Each module's exports feed the stacks that declare it upstream
     _exports: dict[str, dict[str, Any]] = {}
-    _graph = ModulesGraph(Workspace.load().get_platform("snt").modules)
+    _graph = ModulesGraph(Workspace.load().get_platform("dl").modules)
     for _module in _graph.order(modules):
         _upstream = {_m.code: _exports[_m.code] for _m in _graph.upstreams(_module.code)}
         _run_stack(engine, account, _module.code, _upstream)
@@ -122,24 +113,24 @@ def _deploy(engine: PulumiHarness, account: str, modules: list[str]) -> dict[str
 
 class TestDeploy:
     def test_modules_deploy_in_order_and_pass_outputs_downstream(
-        self, snt: AppTree, pulumi_engine: PulumiHarness
+        self, dl: AppTree, pulumi_engine: PulumiHarness
     ):
         _exports = _deploy(pulumi_engine, "prod", ["storage"])
         assert list(_exports) == ["network", "storage"]
         assert _exports["network"] == {"vpc/main/id": "vpc/main_id"}
         assert _exports["storage"] == {
-            "data_bucket_name": "snt-prod-data",
+            "data_bucket_name": "dl-prod-data",
             "vpc_id": "vpc/main_id",
         }
 
-    def test_the_same_module_differs_per_account(self, snt: AppTree, pulumi_engine: PulumiHarness):
+    def test_the_same_module_differs_per_account(self, dl: AppTree, pulumi_engine: PulumiHarness):
         _prod = _deploy(pulumi_engine, "prod", ["storage"])["storage"]
         _dev = _deploy(pulumi_engine, "dev", ["storage"])["storage"]
-        assert _prod["data_bucket_name"] == "snt-prod-data"
-        assert _dev["data_bucket_name"] == "snt-data"
+        assert _prod["data_bucket_name"] == "dl-prod-data"
+        assert _dev["data_bucket_name"] == "dl-data"
 
     def test_provider_is_pinned_to_the_account_and_region(
-        self, snt: AppTree, pulumi_engine: PulumiHarness
+        self, dl: AppTree, pulumi_engine: PulumiHarness
     ):
         _run_stack(pulumi_engine, "dev", "network")
         _provider = pulumi_engine.mocks.recorded[0]
@@ -148,27 +139,27 @@ class TestDeploy:
         assert _provider.inputs["allowedAccountIds"] == '["222222222222"]'
 
     def test_layered_tags_are_provider_default_tags(
-        self, snt: AppTree, pulumi_engine: PulumiHarness
+        self, dl: AppTree, pulumi_engine: PulumiHarness
     ):
         _deploy(pulumi_engine, "prod", ["storage"])
         _recorded = pulumi_engine.mocks.recorded
         _bucket = next(_r.inputs for _r in _recorded if _r.type == "aws:s3/bucket:Bucket")
         _provider = next(_r.inputs for _r in _recorded if _r.name == "aws")
-        assert _bucket["tags"] == {"Name": "snt-prod-data"}
+        assert _bucket["tags"] == {"Name": "dl-prod-data"}
         assert json.loads(_provider["defaultTags"])["tags"] == {
             "team": "platform",
             "env": "prod",
         }
 
     def test_component_is_registered_under_the_platform_and_module(
-        self, snt: AppTree, pulumi_engine: PulumiHarness
+        self, dl: AppTree, pulumi_engine: PulumiHarness
     ):
         _deploy(pulumi_engine, "prod", ["storage"])
         _types = {_r.type for _r in pulumi_engine.mocks.recorded}
-        assert "snt:storage:BucketUnit" in _types
+        assert "dl:storage:BucketUnit" in _types
 
     def test_dotenv_of_the_module_is_injected(
-        self, snt: AppTree, pulumi_engine: PulumiHarness, monkeypatch: pytest.MonkeyPatch
+        self, dl: AppTree, pulumi_engine: PulumiHarness, monkeypatch: pytest.MonkeyPatch
     ):
         # Set first so the injected values are undone at teardown
         monkeypatch.setenv("STORAGE_MODE", "before")
@@ -179,33 +170,33 @@ class TestDeploy:
 
 
 class TestSelectedStack:
-    def test_unknown_stack_name(self, snt: AppTree, pulumi_engine: PulumiHarness):
-        pulumi_engine.start(StackCoord("snt", "staging", "network"))
-        with pytest.raises(NotFoundError, match="snt-staging-network-stack"):
+    def test_unknown_stack_name(self, dl: AppTree, pulumi_engine: PulumiHarness):
+        pulumi_engine.start(StackCoord("dl", "staging", "network"))
+        with pytest.raises(NotFoundError, match="dl-staging-network-stack"):
             pulumi_engine.run(StackProgram(NetworkStack).run)
 
-    def test_project_must_be_the_module(self, snt: AppTree, pulumi_engine: PulumiHarness):
-        pulumi_engine.start(StackCoord("snt", "prod", "network"), project="storage")
+    def test_project_must_be_the_module(self, dl: AppTree, pulumi_engine: PulumiHarness):
+        pulumi_engine.start(StackCoord("dl", "prod", "network"), project="storage")
         with pytest.raises(NotFoundError, match="project 'network'"):
             pulumi_engine.run(StackProgram(NetworkStack).run)
 
-    def test_explicit_context_skips_the_lookup(self, snt: AppTree, pulumi_engine: PulumiHarness):
-        _context = StackContext.from_workspace("snt", "prod", "network")
+    def test_explicit_context_skips_the_lookup(self, dl: AppTree, pulumi_engine: PulumiHarness):
+        _context = StackContext.from_workspace("dl", "prod", "network")
         pulumi_engine.start(_context.stackcoord)
         pulumi_engine.run(StackProgram(NetworkStack, _context).run)
         assert pulumi_engine.exports() == {"vpc/main/id": "vpc/main_id"}
 
 
 class TestStackErrors:
-    def test_upstream_must_be_declared(self, snt: AppTree, pulumi_engine: PulumiHarness):
-        pulumi_engine.start(StackCoord("snt", "prod", "lonely"))
+    def test_upstream_must_be_declared(self, dl: AppTree, pulumi_engine: PulumiHarness):
+        pulumi_engine.start(StackCoord("dl", "prod", "lonely"))
         with pytest.raises(NotFoundError, match="lonely.*network"):
             pulumi_engine.run(StackProgram(UndeclaredUpstreamStack).run)
 
     def test_component_output_may_not_clash_with_the_stack(
-        self, snt: AppTree, pulumi_engine: PulumiHarness
+        self, dl: AppTree, pulumi_engine: PulumiHarness
     ):
-        _coord = StackCoord("snt", "prod", "storage")
+        _coord = StackCoord("dl", "prod", "storage")
         pulumi_engine.start(_coord)
         with pytest.raises(StackOutputError, match="data_bucket_name"):
             pulumi_engine.run(StackProgram(ClashingStack).run)

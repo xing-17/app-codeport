@@ -1,0 +1,7 @@
+module:
+  code: "poc-bucket"
+  engine: "pulumi"
+  description: "poc bucket resources of the platform"
+  tags:
+    module_code: "poc-bucket"
+  

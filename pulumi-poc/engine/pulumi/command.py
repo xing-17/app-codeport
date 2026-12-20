@@ -5,9 +5,10 @@ import shutil
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
+from typing import ClassVar
 
-from engine.bootstrap import BootstrapContext
-from engine.workspace import StackCoord, Workspace
+from engine.pulumi.bootstrap import BootstrapContext
+from workspace import StackCoord, Workspace
 
 from ._errors import PulumiError
 
@@ -44,6 +45,8 @@ class PulumiCommand:
         `run` cannot find the `pulumi` executable
 
     """
+
+    engine: ClassVar[str] = "pulumi"
 
     def __init__(
         self,

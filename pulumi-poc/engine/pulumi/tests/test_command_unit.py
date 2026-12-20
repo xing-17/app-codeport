@@ -6,23 +6,22 @@ from typing import Any
 
 import pytest
 
+from engine._test._fakes import FakeWorkspace
 from engine.pulumi import PulumiCommand, PulumiError
 from engine.pulumi import command as command_module
-from engine.workspace import NotFoundError, StackCoord
+from workspace import NotFoundError, StackCoord
 
-from ._fakes import FakeWorkspace
-
-BACKEND_URL = "s3://snt-cloud-prod-pulumi-states?region=ap-southeast-2&awssdk=v2"
+BACKEND_URL = "s3://datalake-prod-pulumi-states?region=ap-southeast-2&awssdk=v2"
 
 
 @pytest.fixture
 def command() -> PulumiCommand:
-    return PulumiCommand("snt", "prod", "storage", workspace=FakeWorkspace())  # type: ignore[arg-type]
+    return PulumiCommand("dl", "prod", "storage", workspace=FakeWorkspace())  # type: ignore[arg-type]
 
 
 class TestResolve:
     def test_coord(self, command: PulumiCommand):
-        assert command.coord == StackCoord(platform="snt", account="prod", module="storage")
+        assert command.coord == StackCoord(platform="dl", account="prod", module="storage")
 
     def test_cwd_is_the_module_dir(self, command: PulumiCommand):
         assert command.cwd == Path("/app/modules/storage")
@@ -34,8 +33,8 @@ class TestResolve:
         ("codes", "message"),
         [
             (("x", "prod", "storage"), "Platform"),
-            (("snt", "x", "storage"), "Account"),
-            (("snt", "prod", "x"), "Module"),
+            (("dl", "x", "storage"), "Account"),
+            (("dl", "prod", "x"), "Module"),
         ],
     )
     def test_unknown_code_raises(self, codes: tuple[str, str, str], message: str):
@@ -70,7 +69,7 @@ class TestArgv:
             "--cwd",
             "/app/modules/storage",
             "--stack",
-            "snt-prod-storage-stack",
+            "dl-prod-storage-stack",
             "stack",
             "output",
         ]

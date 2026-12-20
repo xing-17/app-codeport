@@ -6,7 +6,7 @@ import pytest
 
 import engine
 
-_SUBPACKAGES = ("bootstrap", "package", "profile", "pulumi", "stack", "util", "workspace")
+_SUBPACKAGES = ("cdk", "pulumi", "runner")
 
 
 def test_all_has_no_duplicates():

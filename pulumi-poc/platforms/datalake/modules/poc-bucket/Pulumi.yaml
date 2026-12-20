@@ -1,0 +1,6 @@
+name: poc-bucket
+description: poc bucket resources of the platform
+runtime:
+  name: python
+  options:
+    virtualenv: ../../../../.venv

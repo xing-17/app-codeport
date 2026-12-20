@@ -1,0 +1,7 @@
+platform:
+  code: "dl"
+  name: "datalake"
+  description: "platform management concept"  
+  tags:
+    platform_name: "datalake"
+    region: "ap-southeast-2"

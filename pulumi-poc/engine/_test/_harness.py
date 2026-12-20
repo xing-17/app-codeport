@@ -10,8 +10,8 @@ import pytest
 import yaml
 from botocore.exceptions import ClientError
 
-from engine.stack.testing import StackMocks, _ensure_event_loop
-from engine.workspace import StackCoord
+from engine.pulumi.stack.testing import StackMocks, _ensure_event_loop
+from workspace import StackCoord
 
 
 class AppTree:

@@ -1,0 +1,21 @@
+account:
+  # ----- Account configuration -----
+  code: "uat"
+  name: "datalake-uat"
+  account: "000000000000"
+  region: "ap-southeast-2"
+  description: "uat account for datalake"
+  bootstrap:
+    state_bucket: "s3-stockland-sy-dl-q-pulumi-bootstrap"
+    parent_role: "PulumiPocDeployParentRole"
+  tags:
+    account_code: "uat"
+
+  resources:
+    bucket:
+      poc-bucket: 
+        name: "s3-stockland-sy-dl-q-pulumi-poc"
+        region: "ap-southeast-2"
+        tags:
+          resource_level: "account"
+          resource_name: "s3-stockland-sy-dl-q-pulumi-poc"

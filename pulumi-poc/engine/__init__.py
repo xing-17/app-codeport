@@ -1,62 +1,36 @@
 """
-Engine of the cloud platform on AWS.
+Engines of the cloud platform on AWS: Pulumi and CDK, side by side.
 
 Every public class of the subpackages is re-exported here, e.g.
 `from engine import StackFramework`; the subpackage path works as well.
+Whatever does not depend on an engine (workspace, settings, packages, helpers)
+lives in the top-level `workspace` package.
 
 Subpackages:
 ----------
-    bootstrap:
-        account-level bootstrap: the Pulumi state bucket and the parent role
-    package:
-        package items (PyPI, GitHub) and the store they are fetched into
-    profile:
-        settings read from the `<kind>.yml` files of an account, platform or module
+    cdk:
+        the AWS CDK engine, a placeholder that resolves a stack and runs nothing yet
     pulumi:
-        the Pulumi CLI aimed at one stack, resolved from platform, account and module codes
-    stack:
-        Pulumi stack framework: context, components, outputs and program
-    util:
-        small helpers for env files, environment variables, paths, pip and time
-    workspace:
-        the app root and its platforms, accounts and modules
+        the Pulumi engine: the CLI aimed at one stack, the account bootstrap
+        (state bucket, parent role) and the stack framework
+    runner:
+        runs a command on a module's stack, and on the stacks around it, with the module's engine
 
 """
 
 from __future__ import annotations
 
-from .bootstrap import (
+from .cdk import (
+    CdkCommand,
+    CdkError,
+)
+from .pulumi import (
     Bootstrap,
     BootstrapContext,
     BootstrapError,
     BootstrapResult,
-)
-from .package import (
-    BasePackageItem,
-    GithubRepo,
-    PackageItemDef,
-    PackageItemFactory,
-    PackageItemKey,
-    PackageItemKind,
-    PackageMetadata,
-    PackageStore,
-    PYPICode,
-    PYPIWheel,
-)
-from .profile import (
-    AccountBootstrap,
-    AccountProfile,
-    BaseProfile,
-    ModuleProfile,
-    PlatformProfile,
-    ProfileError,
-)
-from .pulumi import (
     PulumiCommand,
     PulumiError,
-    PulumiPlan,
-)
-from .stack import (
     StackComponent,
     StackContext,
     StackError,
@@ -66,73 +40,32 @@ from .stack import (
     StackProgram,
     StackUpstream,
 )
-from .util import (
-    IEnvfile,
-    IEnviron,
-    IPath,
-    IPip,
-    ITime,
-)
-from .workspace import (
-    Account,
-    BaseNode,
-    DependencyCycleError,
-    DuplicateError,
-    Module,
-    ModulesGraph,
-    NodeError,
-    NotFoundError,
-    Platform,
-    StackCoord,
-    Workspace,
+from .runner import (
+    RunnerError,
+    StackPlan,
+    StackRunner,
+    runner_for,
 )
 
 __all__ = [
-    "Account",
-    "AccountBootstrap",
-    "AccountProfile",
-    "BaseNode",
-    "BasePackageItem",
-    "BaseProfile",
     "Bootstrap",
     "BootstrapContext",
     "BootstrapError",
     "BootstrapResult",
-    "DependencyCycleError",
-    "DuplicateError",
-    "GithubRepo",
-    "IEnvfile",
-    "IEnviron",
-    "IPath",
-    "IPip",
-    "ITime",
-    "Module",
-    "ModuleProfile",
-    "ModulesGraph",
-    "NodeError",
-    "NotFoundError",
-    "PackageItemDef",
-    "PackageItemFactory",
-    "PackageItemKey",
-    "PackageItemKind",
-    "PackageMetadata",
-    "PackageStore",
-    "Platform",
-    "PlatformProfile",
-    "ProfileError",
-    "PYPICode",
-    "PYPIWheel",
+    "CdkCommand",
+    "CdkError",
     "PulumiCommand",
     "PulumiError",
-    "PulumiPlan",
+    "RunnerError",
     "StackComponent",
     "StackContext",
-    "StackCoord",
     "StackError",
     "StackFramework",
     "StackOutputError",
     "StackOutputs",
+    "StackPlan",
     "StackProgram",
+    "StackRunner",
     "StackUpstream",
-    "Workspace",
+    "runner_for",
 ]

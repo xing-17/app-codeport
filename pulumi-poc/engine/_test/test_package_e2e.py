@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from engine import PackageItemFactory, PackageStore, PYPICode
-from engine.package.item.tests._helpers import core_metadata, fake_download, make_targz
-from engine.util.pip import IPip
+from workspace import PackageItemFactory, PackageStore, PYPICode
+from workspace.package.item.tests._helpers import core_metadata, fake_download, make_targz
+from workspace.util.pip import IPip
 
 _ITEM = {"kind": "pypi_code", "name": "demo", "package": "demo", "version": "1.2.3"}
 
