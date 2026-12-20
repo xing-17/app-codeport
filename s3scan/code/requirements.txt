@@ -1,0 +1,3 @@
+# Versions used for the local synthesis checks. Merge with company dependencies.
+aws-cdk-lib==2.279.0
+constructs==10.8.1
