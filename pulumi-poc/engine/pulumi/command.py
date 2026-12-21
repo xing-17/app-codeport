@@ -3,14 +3,25 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import ClassVar
 
 from engine.pulumi.bootstrap import BootstrapContext
+from engine.runner.action import StackAction
 from workspace import StackCoord, Workspace
 
 from ._errors import PulumiError
+
+# Pulumi words for each action; the options after the action are passed on as they are
+_COMMANDS: Mapping[StackAction, tuple[str, ...]] = {
+    StackAction.DEPLOY: ("up",),
+    StackAction.PREVIEW: ("preview",),
+    StackAction.DIFF: ("preview", "--diff"),
+    StackAction.DESTROY: ("destroy",),
+    StackAction.REFRESH: ("refresh",),
+    StackAction.OUTPUTS: ("stack", "output"),
+}
 
 
 class PulumiCommand:
@@ -47,6 +58,7 @@ class PulumiCommand:
     """
 
     engine: ClassVar[str] = "pulumi"
+    actions: ClassVar[frozenset[StackAction]] = frozenset(_COMMANDS)
 
     def __init__(
         self,
@@ -85,20 +97,22 @@ class PulumiCommand:
         self,
         args: Sequence[str],
     ) -> list[str]:
+        _action: StackAction = StackAction.parse(args[0] if args else "")
         return [
             "pulumi",
             "--cwd",
             str(self.cwd),
             "--stack",
             self.coord.stackname,
-            *args,
+            *_COMMANDS[_action],
+            *args[1:],
         ]
 
     def run(
         self,
         args: Sequence[str],
     ) -> int:
-        """Run `pulumi <args>` on the stack and return its exit code."""
+        """Run the pulumi command of the action `args[0]` on the stack and return its exit code."""
         if shutil.which("pulumi") is None:
             _msg: str = "the `pulumi` executable is not on PATH"
             raise PulumiError(_msg)

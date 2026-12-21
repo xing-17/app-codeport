@@ -9,7 +9,7 @@ lives in the top-level `workspace` package.
 Subpackages:
 ----------
     cdk:
-        the AWS CDK engine, a placeholder that resolves a stack and runs nothing yet
+        the AWS CDK engine: the CLI aimed at one stack and the CloudFormation stack names
     pulumi:
         the Pulumi engine: the CLI aimed at one stack, the account bootstrap
         (state bucket, parent role) and the stack framework
@@ -23,6 +23,7 @@ from __future__ import annotations
 from .cdk import (
     CdkCommand,
     CdkError,
+    resolve_stack_name,
 )
 from .pulumi import (
     Bootstrap,
@@ -42,6 +43,7 @@ from .pulumi import (
 )
 from .runner import (
     RunnerError,
+    StackAction,
     StackPlan,
     StackRunner,
     runner_for,
@@ -57,6 +59,7 @@ __all__ = [
     "PulumiCommand",
     "PulumiError",
     "RunnerError",
+    "StackAction",
     "StackComponent",
     "StackContext",
     "StackError",
@@ -67,5 +70,6 @@ __all__ = [
     "StackProgram",
     "StackRunner",
     "StackUpstream",
+    "resolve_stack_name",
     "runner_for",
 ]

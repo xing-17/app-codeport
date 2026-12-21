@@ -293,13 +293,13 @@ from workspace import Workspace, StackContext
 _workspace = Workspace.load()
 _platform = _workspace.get_platform("dl")
 
-_platform.account_codes                          # ["dev", "uat", "prod"] (the codes in account.yml)
-_platform.modules_graph.select("poc-dashboard", upstream=True)   # the chain, in deploy order
-_platform.stacknames                             # every stack name of the platform
+_platform.account_codes  # ["dev", "uat", "prod"] (the codes in account.yml)
+_platform.modules_graph.select("poc-dashboard", upstream=True)  # the chain, in deploy order
+_platform.stacknames  # every stack name of the platform
 
 _context = StackContext.from_workspace("dl", "dev", "poc-bucket")
 _context.get_resources(["bucket", "poc-bucket"])  # {"name": "..."}
-_context.get_tags()                               # platform + account + module tags
+_context.get_tags()  # platform + account + module tags
 ```
 
 ## Tests

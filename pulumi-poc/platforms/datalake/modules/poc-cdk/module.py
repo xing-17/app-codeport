@@ -17,7 +17,7 @@ class Stack(StackFramework):
 
         self.bucket_unit = BucketUnit(self, "Bucket")
         cdk.CfnOutput(
-            self, 
+            self,
             "BucketName",
             value=self.bucket_unit.bucket.bucket_name,
         )

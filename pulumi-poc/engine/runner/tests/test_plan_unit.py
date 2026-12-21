@@ -8,7 +8,7 @@ import pytest
 from engine._test._fakes import FakeWorkspace
 from engine.pulumi import command as command_module
 from engine.pulumi.bootstrap import BootstrapError
-from engine.runner import RunnerError, StackPlan
+from engine.runner import RunnerError, StackAction, StackPlan
 from engine.runner import __main__ as cli
 from workspace import NotFoundError, Workspace
 
@@ -46,15 +46,16 @@ class TestPlan:
     @pytest.mark.parametrize(
         ("verb", "upstream", "downstream", "expected"),
         [
-            ("up", False, False, ["storage"]),
-            ("up", True, False, ["network", "storage"]),
-            ("up", False, True, ["storage", "app"]),
-            ("up", True, True, ["network", "storage", "app"]),
+            ("deploy", False, False, ["storage"]),
+            ("deploy", True, False, ["network", "storage"]),
+            ("deploy", False, True, ["storage", "app"]),
+            ("deploy", True, True, ["network", "storage", "app"]),
             ("destroy", False, False, ["storage"]),
             ("destroy", True, False, ["storage", "network"]),
             ("destroy", False, True, ["app", "storage"]),
             ("destroy", True, True, ["app", "storage", "network"]),
             ("preview", True, True, ["network", "storage", "app"]),
+            ("diff", True, True, ["network", "storage", "app"]),
             ("refresh", False, True, ["storage", "app"]),
         ],
     )
@@ -75,37 +76,47 @@ class TestPlan:
             "dl",
             "prod",
             "app",
-            ["up"],
+            ["deploy"],
             upstream=True,
             workspace=FakeWorkspace(),  # type: ignore[arg-type]
         )
         assert _stacks(_plan) == ["network", "storage", "app"]
 
-    @pytest.mark.parametrize("verb", ["stack", "login"])
-    def test_scope_flags_reject_other_commands(self, verb: str):
+    @pytest.mark.parametrize("flag", ["upstream", "downstream"])
+    def test_scope_flags_reject_outputs(self, flag: str):
         with pytest.raises(RunnerError, match="only apply to"):
             StackPlan(
                 "dl",
                 "prod",
                 "storage",
-                [verb, "output"],
-                upstream=True,
+                ["outputs"],
                 workspace=FakeWorkspace(),  # type: ignore[arg-type]
+                **{flag: True},
             )
 
-    def test_other_commands_still_run_without_flags(self):
+    def test_outputs_still_runs_without_flags(self):
         _plan = StackPlan(
             "dl",
             "prod",
             "storage",
-            ["stack", "output"],
+            ["outputs"],
             workspace=FakeWorkspace(),  # type: ignore[arg-type]
         )
+        assert _plan.action is StackAction.OUTPUTS
         assert _stacks(_plan) == ["storage"]
+
+    @pytest.mark.parametrize("verb", ["up", "stack", ""])
+    def test_unknown_action_raises(self, verb: str):
+        with pytest.raises(RunnerError, match="Unknown action"):
+            StackPlan("dl", "prod", "storage", [verb], workspace=FakeWorkspace())  # type: ignore[arg-type]
+
+    def test_no_args_raises(self):
+        with pytest.raises(RunnerError, match="Unknown action"):
+            StackPlan("dl", "prod", "storage", [], workspace=FakeWorkspace())  # type: ignore[arg-type]
 
     def test_unknown_module_raises(self):
         with pytest.raises(NotFoundError, match="Module"):
-            StackPlan("dl", "prod", "x", ["up"], workspace=FakeWorkspace())  # type: ignore[arg-type]
+            StackPlan("dl", "prod", "x", ["deploy"], workspace=FakeWorkspace())  # type: ignore[arg-type]
 
 
 class TestPlanRun:
@@ -115,7 +126,7 @@ class TestPlanRun:
             "dl",
             "prod",
             "storage",
-            ["up", "--yes"],
+            ["deploy", "--yes"],
             upstream=True,
             downstream=True,
             workspace=FakeWorkspace(),  # type: ignore[arg-type]
@@ -134,7 +145,7 @@ class TestPlanRun:
             "dl",
             "prod",
             "storage",
-            ["up"],
+            ["deploy"],
             upstream=True,
             downstream=True,
             workspace=FakeWorkspace(),  # type: ignore[arg-type]
@@ -149,7 +160,7 @@ class TestMain:
         self.pulumi = _Pulumi(monkeypatch)
 
     def test_passes_args_through(self):
-        assert cli.main(["-P", "dl", "-A", "prod", "-M", "storage", "up", "--yes"]) == 0
+        assert cli.main(["-P", "dl", "-A", "prod", "-M", "storage", "deploy", "--yes"]) == 0
         assert self.pulumi.calls[0][-2:] == ["up", "--yes"]
 
     def test_downstream_flag(self):
@@ -158,18 +169,18 @@ class TestMain:
         assert self.pulumi.stacks == ["dl-prod-app-stack", "dl-prod-storage-stack"]
 
     def test_scope_flag_on_another_command_returns_1(self, capsys: pytest.CaptureFixture[str]):
-        _argv = ["-P", "dl", "-A", "prod", "-M", "storage", "--upstream", "stack", "output"]
+        _argv = ["-P", "dl", "-A", "prod", "-M", "storage", "--upstream", "outputs"]
         assert cli.main(_argv) == 1
         assert "only apply to" in capsys.readouterr().err
         assert self.pulumi.calls == []
 
     def test_unknown_code_returns_1(self, capsys: pytest.CaptureFixture[str]):
-        assert cli.main(["-P", "dl", "-A", "x", "-M", "storage", "up"]) == 1
+        assert cli.main(["-P", "dl", "-A", "x", "-M", "storage", "deploy"]) == 1
         assert "run failed" in capsys.readouterr().err
 
     def test_empty_code_is_a_usage_error(self):
         with pytest.raises(SystemExit):
-            cli.main(["-P", "dl", "-A", "", "-M", "storage", "up"])
+            cli.main(["-P", "dl", "-A", "", "-M", "storage", "deploy"])
 
     def test_missing_command_is_a_usage_error(self):
         with pytest.raises(SystemExit):
@@ -183,5 +194,5 @@ def test_bootstrap_error_is_reported(
         raise BootstrapError("bad bucket")
 
     monkeypatch.setattr(cli, "StackPlan", _raise)
-    assert cli.main(["-P", "dl", "-A", "prod", "-M", "storage", "up"]) == 1
+    assert cli.main(["-P", "dl", "-A", "prod", "-M", "storage", "deploy"]) == 1
     assert "bad bucket" in capsys.readouterr().err

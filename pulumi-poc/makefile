@@ -1,6 +1,6 @@
 # Makefile for app-dlcloud (AWS resource management)
 
-.PHONY: env install upgrade clean test lint bootstrap deploy preview refresh destroy outputs
+.PHONY: env install upgrade clean test lint bootstrap deploy preview diff refresh destroy outputs
 
 # ==== Stack coordinates ====
 # Stack of a module: make deploy P=dl A=prod M=storage
@@ -12,7 +12,7 @@ A ?=
 M ?=
 
 # UPSTREAM=1 / DOWNSTREAM=1 also run on the modules M depends on / that depend on M
-# (deploy, destroy, preview, refresh)
+# (deploy, destroy, preview, diff, refresh)
 UPSTREAM ?=
 DOWNSTREAM ?=
 RUNNER = uv run python -m engine.runner -P "$(P)" -A "$(A)" -M "$(M)"
@@ -67,14 +67,11 @@ bootstrap:
 	@echo "bootstrap $(P)-$(A)"
 	@url=$$(uv run python -m engine.pulumi.bootstrap -P "$(P)" -A "$(A)") && pulumi login "$$url"
 
-deploy:
-	@$(RUNNER) $(SCOPE) up
-
-preview refresh destroy:
+deploy preview diff refresh destroy:
 	@$(RUNNER) $(SCOPE) $@
 
 # SECRETS=1 prints secret outputs in plain text: make outputs P=dl A=prod M=storage SECRETS=1
 SECRETS ?=
 outputs:
 	@echo "stack outputs for $(P)-$(A)-$(M)"
-	@$(RUNNER) stack output $(if $(SECRETS),--show-secrets)
+	@$(RUNNER) outputs $(if $(SECRETS),--show-secrets)

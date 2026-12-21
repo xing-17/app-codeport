@@ -7,6 +7,7 @@ from typing import ClassVar, Protocol
 from workspace import StackCoord, Workspace
 
 from ._errors import RunnerError
+from .action import StackAction
 
 
 class StackRunner(Protocol):
@@ -17,6 +18,8 @@ class StackRunner(Protocol):
     ----------
     engine (str):
         `pulumi` or `cdk`
+    actions (frozenset[StackAction]):
+        The actions the engine can run; a plan refuses the others before running anything
     coord (StackCoord):
         The stack
     cwd (Path):
@@ -25,6 +28,7 @@ class StackRunner(Protocol):
     """
 
     engine: ClassVar[str]
+    actions: ClassVar[frozenset[StackAction]]
     coord: StackCoord
     cwd: Path
 
@@ -32,7 +36,7 @@ class StackRunner(Protocol):
         self,
         args: Sequence[str],
     ) -> int:
-        """Run the engine's CLI with `args` on the stack and return its exit code."""
+        """Run the action `args[0]` with the options `args[1:]` on the stack and return its exit code."""
         ...
 
 

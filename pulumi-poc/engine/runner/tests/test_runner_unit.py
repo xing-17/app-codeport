@@ -33,26 +33,40 @@ class TestPlanEngines:
             "dl",
             "prod",
             "storage",
-            ["up"],
+            ["deploy"],
             upstream=True,
             downstream=True,
             workspace=_workspace,  # type: ignore[arg-type]
         )
         assert [_r.engine for _r in _plan.runners] == ["cdk", "cdk", "cdk"]
 
-    def test_mixed_engines_raise(self):
+    def test_mixed_engines_share_one_plan(self):
         _workspace = FakeWorkspace({"network": "cdk"})
-        with pytest.raises(RunnerError, match="cannot mix engines: cdk, pulumi"):
+        _plan = StackPlan(
+            "dl",
+            "prod",
+            "storage",
+            ["deploy"],
+            upstream=True,
+            workspace=_workspace,  # type: ignore[arg-type]
+        )
+        assert [_r.engine for _r in _plan.runners] == ["cdk", "pulumi"]
+
+    def test_action_the_engine_lacks_is_refused_up_front(self):
+        _workspace = FakeWorkspace({"network": "cdk"})
+        with pytest.raises(
+            RunnerError, match="cdk engine of module 'network' does not support 'refresh'"
+        ):
             StackPlan(
                 "dl",
                 "prod",
                 "storage",
-                ["up"],
+                ["refresh"],
                 upstream=True,
                 workspace=_workspace,  # type: ignore[arg-type]
             )
 
     def test_mixed_engines_outside_the_selection_are_fine(self):
         _workspace = FakeWorkspace({"network": "cdk"})
-        _plan = StackPlan("dl", "prod", "storage", ["up"], workspace=_workspace)  # type: ignore[arg-type]
+        _plan = StackPlan("dl", "prod", "storage", ["deploy"], workspace=_workspace)  # type: ignore[arg-type]
         assert [_r.engine for _r in _plan.runners] == ["pulumi"]

@@ -14,14 +14,21 @@ _UPSTREAMS: dict[str, list[str]] = {"network": [], "storage": ["network"], "app"
 class FakePlatform:
     code = "dl"
 
-    def __init__(self, engines: dict[str, str] | None = None) -> None:
+    def __init__(
+        self,
+        engines: dict[str, str] | None = None,
+        stack_names: dict[str, str] | None = None,
+    ) -> None:
         _engines: dict[str, str] = engines or {}
+        _names: dict[str, str] = stack_names or {}
         self._modules: dict[str, Any] = {
             _code: SimpleNamespace(
                 code=_code,
                 homepath=Path(f"/app/modules/{_code}"),
                 profile=SimpleNamespace(
-                    upstream_modules=_ups, engine=_engines.get(_code, "pulumi")
+                    upstream_modules=_ups,
+                    engine=_engines.get(_code, "pulumi"),
+                    cdk=SimpleNamespace(stack_name=_names[_code]) if _code in _names else None,
                 ),
             )
             for _code, _ups in _UPSTREAMS.items()
@@ -46,10 +53,15 @@ class FakePlatform:
 
 
 class FakeWorkspace:
-    def __init__(self, engines: dict[str, str] | None = None) -> None:
+    def __init__(
+        self,
+        engines: dict[str, str] | None = None,
+        stack_names: dict[str, str] | None = None,
+    ) -> None:
         self.engines = engines
+        self.stack_names = stack_names
 
     def get_platform(self, code: str) -> Any:
         if code != "dl":
             raise NotFoundError(f"Platform with code '{code}' not found")
-        return FakePlatform(self.engines)
+        return FakePlatform(self.engines, self.stack_names)
