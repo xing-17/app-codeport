@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from workspace.profile import ModuleProfile, ProfileError
+from workspace.profile import ModuleCdk, ModuleProfile, ProfileError
 
 
 class TestModuleProfile:
@@ -47,6 +47,32 @@ class TestModuleProfile:
         _obj = ModuleProfile(code="app", upstream_modules=["a"])
         with pytest.raises(AttributeError):
             _obj.upstream_modules.append("b")  # type: ignore[attr-defined]
+
+
+class TestModuleCdk:
+    def test_cdk_defaults_to_none(self):
+        assert ModuleProfile(code="storage").cdk is None
+
+    def test_stack_name_defaults_to_none(self):
+        assert ModuleCdk().stack_name is None
+
+    def test_cdk_settings_with_the_cdk_engine(self):
+        _obj = ModuleProfile(code="app", engine="cdk", cdk={"stack_name": "{module}-app-stack"})  # type: ignore[arg-type]
+        assert _obj.cdk == ModuleCdk(stack_name="{module}-app-stack")
+
+    @pytest.mark.parametrize("engine", ["pulumi", None])
+    def test_cdk_settings_need_the_cdk_engine(self, engine: str | None):
+        _fields = {"engine": engine} if engine else {}
+        with pytest.raises(ValidationError, match="has cdk settings but its engine is 'pulumi'"):
+            ModuleProfile(code="app", cdk={"stack_name": "x"}, **_fields)  # type: ignore[arg-type]
+
+    def test_empty_stack_name_raises(self):
+        with pytest.raises(ValidationError):
+            ModuleCdk(stack_name="")
+
+    def test_unknown_key_raises(self):
+        with pytest.raises(ValidationError):
+            ModuleCdk(nope=1)  # type: ignore[call-arg]
 
 
 class TestModuleProfileYaml:

@@ -7,8 +7,7 @@ from textwrap import dedent
 import pytest
 from omegaconf.errors import ReadonlyConfigError
 
-from engine.pulumi.stack.context import StackContext
-from workspace import NotFoundError, StackCoord, Workspace
+from workspace import NotFoundError, StackContext, StackCoord, Workspace
 from workspace import workspace as workspace_module
 
 

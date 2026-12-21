@@ -7,14 +7,12 @@ from typing import Any
 
 from omegaconf import DictConfig, OmegaConf
 
-from workspace import (
-    Account,
-    Module,
-    NotFoundError,
-    Platform,
-    StackCoord,
-    Workspace,
-)
+from ._errors import NotFoundError
+from .account import Account
+from .module import Module
+from .platform import Platform
+from .stackcoord import StackCoord
+from .workspace import Workspace
 
 
 class StackContext:

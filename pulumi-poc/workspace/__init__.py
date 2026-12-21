@@ -27,10 +27,12 @@ from .profile import (
     AccountBootstrap,
     AccountProfile,
     BaseProfile,
+    ModuleCdk,
     ModuleProfile,
     PlatformProfile,
     ProfileError,
 )
+from .stackcontext import StackContext
 from .stackcoord import StackCoord
 from .util import (
     IEnvfile,
@@ -57,6 +59,7 @@ __all__ = [
     "IPip",
     "ITime",
     "Module",
+    "ModuleCdk",
     "ModuleProfile",
     "ModulesGraph",
     "NodeError",
@@ -72,6 +75,7 @@ __all__ = [
     "ProfileError",
     "PYPICode",
     "PYPIWheel",
+    "StackContext",
     "StackCoord",
     "Workspace",
 ]

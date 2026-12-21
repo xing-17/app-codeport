@@ -7,12 +7,41 @@ from typing import (
 )
 
 from pydantic import (
+    BaseModel,
+    ConfigDict,
     Field,
     field_validator,
     model_validator,
 )
 
 from ._base import BaseProfile
+
+
+class ModuleCdk(BaseModel):
+    """
+    The `cdk` settings of a module whose engine is `cdk`.
+
+    Args:
+    ----------
+    stack_name (str | None):
+        CloudFormation stack name template, default is the stack name of the
+        module, `<platform>-<account>-<module>-stack`. Set it to adopt a stack
+        that already exists under another name. May use `{platform}`,
+        `{account}`, `{module}`, `{account_id}` and `{region}`; whether the
+        result is a valid name is checked where it is filled in.
+
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+    )
+
+    stack_name: str | None = Field(
+        default=None,
+        description="CloudFormation stack name template, default is derived from the codes",
+        min_length=1,
+    )
 
 
 class ModuleProfile(BaseProfile):
@@ -35,6 +64,9 @@ class ModuleProfile(BaseProfile):
         Codes of the modules that must come before this one, default is empty.
         No duplicates, and not the module's own code. Whether they exist and
         whether they form a cycle is checked at platform level, not here.
+    cdk (ModuleCdk | None):
+        Settings of the `cdk` engine, default is None; only allowed when
+        `engine` is `cdk`
 
     """
 
@@ -55,6 +87,10 @@ class ModuleProfile(BaseProfile):
         default=(),
         description="Codes of upstream modules, default is empty",
     )
+    cdk: ModuleCdk | None = Field(
+        default=None,
+        description="Settings of the `cdk` engine, only for `engine: cdk`",
+    )
 
     @field_validator("upstream_modules")
     @classmethod
@@ -73,5 +109,12 @@ class ModuleProfile(BaseProfile):
     def _check_not_self(self) -> Self:
         if self.code in self.upstream_modules:
             _msg: str = f"module '{self.code}' cannot depend on itself"
+            raise ValueError(_msg)
+        return self
+
+    @model_validator(mode="after")
+    def _check_cdk_engine(self) -> Self:
+        if self.cdk is not None and self.engine != "cdk":
+            _msg: str = f"module '{self.code}' has cdk settings but its engine is '{self.engine}'"
             raise ValueError(_msg)
         return self
