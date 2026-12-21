@@ -1,0 +1,7 @@
+{
+  "name": "dlcloud-poc-cdk",
+  "private": true,
+  "devDependencies": {
+    "aws-cdk": "2.1151.0"
+  }
+}

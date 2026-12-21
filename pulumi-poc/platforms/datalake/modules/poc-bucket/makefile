@@ -15,7 +15,7 @@ M := $(call code_of,module.yml)
 
 # ==== Targets ====
 help:
-	@echo "usage: make <bootstrap|deploy|preview|refresh|destroy|outputs> A=<account>   (P=$(P) M=$(M))"
+	@echo "usage: make <bootstrap|deploy|preview|diff|refresh|destroy|outputs> A=<account>   (P=$(P) M=$(M))"
 	@echo "       make test   (this module only)"
 
 # Only this module's tests, not the whole app

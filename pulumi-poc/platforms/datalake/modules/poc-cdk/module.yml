@@ -1,0 +1,6 @@
+module:
+  code: "poc-cdk"
+  engine: "cdk"
+  description: "poc cdk bucket resources of the platform"
+  tags:
+    module_code: "poc-cdk"
