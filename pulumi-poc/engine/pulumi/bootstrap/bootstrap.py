@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
 import boto3
 import yaml
@@ -15,7 +15,7 @@ from ._errors import BootstrapError
 from .context import BootstrapContext
 from .result import BootstrapResult
 
-type SessionFactory = Callable[[str], Any]
+SessionFactory: TypeAlias = Callable[[str], Any]
 
 _MISSING_BUCKET_CODES: frozenset[str] = frozenset({"404", "NoSuchBucket", "NotFound"})
 _JINJA = SandboxedEnvironment(undefined=StrictUndefined)
