@@ -56,6 +56,7 @@ class StackMocks(pulumi.runtime.Mocks):
     ) -> tuple[str | None, dict]:
         _id: str = f"{args.name}_id"
         _state: dict[str, Any] = dict(args.inputs)
+        # Only inputs plus the cases below are mocked; any other computed output is missing, add it here
         if args.typ == "pulumi:pulumi:StackReference":
             _stackname: str = args.inputs["name"]
             _state["outputs"] = self.stack_references.get(_stackname, {})
