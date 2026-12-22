@@ -21,11 +21,16 @@ SCOPE = $(if $(UPSTREAM),--upstream) $(if $(DOWNSTREAM),--downstream)
 # ==== Python environment ====
 PIP_SEED = @uv pip install --python .venv/bin/python pip
 
+# The Pulumi CLI is not a Python package; get.pulumi.com installs it to ~/.pulumi/bin
+export PATH := $(HOME)/.pulumi/bin:$(PATH)
+PULUMI_SETUP = command -v pulumi >/dev/null 2>&1 || curl -fsSL https://get.pulumi.com | sh
+
 env:
 	@echo "syncing .venv (pyproject.toml + uv.lock) ..."
 	@command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
 	@uv sync
 	$(PIP_SEED)
+	@$(PULUMI_SETUP)
 	@echo "env setup OK ✅"
 	@echo "run with 'uv run <cmd>' or activate by 'source .venv/bin/activate'"
 
@@ -33,6 +38,7 @@ install:
 	@echo "installing (uv.lock) ..."
 	@uv sync --frozen
 	$(PIP_SEED)
+	@$(PULUMI_SETUP)
 	@echo "'dependencies' installed ✅"
 
 upgrade:
@@ -40,6 +46,8 @@ upgrade:
 	@uv lock --upgrade
 	@uv sync
 	$(PIP_SEED)
+	@$(PULUMI_SETUP)
+	@pulumi self-update --yes || echo "pulumi self-update skipped (not installed by get.pulumi.com?)"
 	@echo "'dependencies' upgraded ✅"
 
 # ==== Quality & cleanup ====
