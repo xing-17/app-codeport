@@ -26,8 +26,8 @@ It only **reads and checks**. It never talks to AWS, and it never runs Pulumi or
 |---|---|---|
 | Platform | A group of related things that are managed | `datalake` (code `dl`) |
 | Account | One AWS account of the platform | `dev`, `uat`, `prod` |
-| Module | One piece of infrastructure | `poc-bucket` |
-| Stack | One module in one account | `dl-dev-poc-bucket-stack` |
+| Module | One piece of infrastructure | `poc-pulumi-bucket` |
+| Stack | One module in one account | `dl-dev-poc-pulumi-bucket-stack` |
 
 Two more words, used only in this file:
 
@@ -44,8 +44,8 @@ platforms/                                     workspace/
     platform.yml  (+ platform.env)  --reads-->   Workspace
     accounts/                                      └─ Platform ("dl")
       datalake-dev/account.yml  ------reads-->          ├─ Account  dev, uat, prod
-    modules/                                            ├─ Module   poc-bucket, poc-compute ...
-      poc-bucket/module.yml     ------reads-->          ├─ ModulesGraph   who needs whom
+    modules/                                            ├─ Module   poc-pulumi-bucket, poc-pulumi-compute ...
+      poc-pulumi-bucket/module.yml     ------reads-->          ├─ ModulesGraph   who needs whom
                                                         └─ StackCoord     account x module = stack
 
                                                 StackContext = platform + account + module, merged
@@ -146,9 +146,9 @@ All of them, except `ProfileError`, are children of `NodeError`.
 
 | Property | Value | Example |
 |---|---|---|
-| `stackname` | `<platform>-<account>-<module>-stack` | `dl-dev-poc-bucket-stack` |
-| `project` | The module code. It is the Pulumi project name. | `poc-bucket` |
-| `qualified_stackname` | `organization/<project>/<stackname>` | `organization/poc-bucket/dl-dev-poc-bucket-stack` |
+| `stackname` | `<platform>-<account>-<module>-stack` | `dl-dev-poc-pulumi-bucket-stack` |
+| `project` | The module code. It is the Pulumi project name. | `poc-pulumi-bucket` |
+| `qualified_stackname` | `organization/<project>/<stackname>` | `organization/poc-pulumi-bucket/dl-dev-poc-pulumi-bucket-stack` |
 
 Do **not** split a stack name by `-`, because codes may contain `-`. Use `StackCoord` instead. `organization` is always the same word, because a Pulumi bucket-based backend has no real organizations.
 
@@ -168,12 +168,12 @@ It gives every module a rank (a topological sort), so a module always comes afte
 | `select(code, upstream=False, downstream=False)` | The module and, if asked, everything it needs and everything that needs it, **in deploy order**. `engine.runner` uses this. |
 | `order(codes, reverse=False, expand=True)` | A list of modules in deploy order, or in destroy order if `reverse=True`. `expand=True` also pulls in the related modules. |
 
-Example (`poc-bucket` <- `poc-compute` <- `poc-dashboard`):
+Example (`poc-pulumi-bucket` <- `poc-pulumi-compute` <- `poc-pulumi-dashboard`):
 
 ```
-select("poc-dashboard", upstream=True)    -> poc-bucket, poc-compute, poc-dashboard   (deploy order)
-select("poc-bucket", downstream=True)     -> poc-bucket, poc-compute, poc-dashboard
-the engine reverses this for destroy      -> poc-dashboard, poc-compute, poc-bucket
+select("poc-pulumi-dashboard", upstream=True)    -> poc-pulumi-bucket, poc-pulumi-compute, poc-pulumi-dashboard   (deploy order)
+select("poc-pulumi-bucket", downstream=True)     -> poc-pulumi-bucket, poc-pulumi-compute, poc-pulumi-dashboard
+the engine reverses this for destroy      -> poc-pulumi-dashboard, poc-pulumi-compute, poc-pulumi-bucket
 ```
 
 Sorting by the global rank keeps even indirect order right. If A needs B and B needs C, and you pick only A and C, C still comes first.
@@ -218,7 +218,7 @@ They all look the nodes up in `Workspace.load()` unless you pass another workspa
 
 ## package: the package store
 
-Some modules need files from outside the repository. `poc-compute`, for example, needs Python wheels for its Lambda layer and Glue jobs. The **package store** downloads them once and keeps them on disk, so the next run does not download them again.
+Some modules need files from outside the repository. `poc-pulumi-compute`, for example, needs Python wheels for its Lambda layer and Glue jobs. The **package store** downloads them once and keeps them on disk, so the next run does not download them again.
 
 ```
 .store/package/<kind>/<name>/
@@ -294,11 +294,11 @@ _workspace = Workspace.load()
 _platform = _workspace.get_platform("dl")
 
 _platform.account_codes  # ["dev", "uat", "prod"] (the codes in account.yml)
-_platform.modules_graph.select("poc-dashboard", upstream=True)  # the chain, in deploy order
+_platform.modules_graph.select("poc-pulumi-dashboard", upstream=True)  # the chain, in deploy order
 _platform.stacknames  # every stack name of the platform
 
-_context = StackContext.from_workspace("dl", "dev", "poc-bucket")
-_context.get_resources(["bucket", "poc-bucket"])  # {"name": "..."}
+_context = StackContext.from_workspace("dl", "dev", "poc-pulumi-bucket")
+_context.get_resources(["bucket", "poc-pulumi-bucket"])  # {"name": "..."}
 _context.get_tags()  # platform + account + module tags
 ```
 

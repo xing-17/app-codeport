@@ -1,0 +1,8 @@
+name: dlcloud-poc-cdk
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - nodejs>=20
+  - uv

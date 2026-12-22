@@ -1,0 +1,6 @@
+name: poc-pulumi-compute
+description: "poc compute resources: lambda, glue and step functions"
+runtime:
+  name: python
+  options:
+    virtualenv: ../../../../.venv

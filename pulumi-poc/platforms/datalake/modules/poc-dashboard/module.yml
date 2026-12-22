@@ -1,8 +1,0 @@
-module:
-  code: "poc-dashboard"
-  engine: "pulumi"
-  description: "poc cloudwatch dashboard of the poc-compute state machines"
-  upstream_modules:
-    - "poc-compute"
-  tags:
-    module_code: "poc-dashboard"

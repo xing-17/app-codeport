@@ -1,0 +1,8 @@
+module:
+  code: "poc-pulumi-compute"
+  engine: "pulumi"
+  description: "poc compute resources: lambda, glue and step functions"
+  upstream_modules:
+    - "poc-pulumi-bucket"
+  tags:
+    module_code: "poc-pulumi-compute"

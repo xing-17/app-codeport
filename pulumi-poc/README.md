@@ -20,10 +20,10 @@ with a cleaner structure and faster deploys.
 |---|---|
 | Platform | `datalake` (code: `dl`) |
 | Accounts | `dev`, `uat`, `prod` |
-| Module | `poc-bucket`: one private S3 bucket |
-| Module | `poc-compute`: 2 pipelines. Each one is 1 Lambda function, 1 Glue job and 1 Step Functions state machine (dummy work) |
-| Module | `poc-dashboard`: one CloudWatch dashboard for the state machines of `poc-compute` (no alarms yet) |
-| Module | `poc-cdk`: one S3 bucket built with AWS CDK, an example of the `cdk` engine |
+| Module | `poc-pulumi-bucket`: one private S3 bucket |
+| Module | `poc-pulumi-compute`: 2 pipelines. Each one is 1 Lambda function, 1 Glue job and 1 Step Functions state machine (dummy work) |
+| Module | `poc-pulumi-dashboard`: one CloudWatch dashboard for the state machines of `poc-pulumi-compute` (no alarms yet) |
+| Module | `poc-cdk-bucket`, `poc-cdk-compute`, `poc-cdk-dashboard`: the same three modules built with AWS CDK, to compare the deploy time of the two engines |
 
 **Common commands**
 
@@ -35,15 +35,15 @@ make test                                 # run all tests
 make lint                                 # format and check the code
 
 make bootstrap P=dl A=dev                 # one-time setup of an account (see Engine)
-make preview   P=dl A=dev M=poc-bucket    # show what would change
-make diff      P=dl A=dev M=poc-bucket    # show it in detail
-make deploy    P=dl A=dev M=poc-bucket    # make the change
-make refresh   P=dl A=dev M=poc-bucket    # read the real state from AWS (Pulumi only)
-make outputs   P=dl A=dev M=poc-bucket    # show the results (for example the bucket name)
-make destroy   P=dl A=dev M=poc-bucket    # remove everything in this stack
+make preview   P=dl A=dev M=poc-pulumi-bucket    # show what would change
+make diff      P=dl A=dev M=poc-pulumi-bucket    # show it in detail
+make deploy    P=dl A=dev M=poc-pulumi-bucket    # make the change
+make refresh   P=dl A=dev M=poc-pulumi-bucket    # read the real state from AWS (Pulumi only)
+make outputs   P=dl A=dev M=poc-pulumi-bucket    # show the results (for example the bucket name)
+make destroy   P=dl A=dev M=poc-pulumi-bucket    # remove everything in this stack
 
-# the whole chain: poc-bucket, then poc-compute, then poc-dashboard, in the right order
-make deploy    P=dl A=dev M=poc-dashboard UPSTREAM=1
+# the whole chain: poc-pulumi-bucket, then poc-pulumi-compute, then poc-pulumi-dashboard, in the right order
+make deploy    P=dl A=dev M=poc-pulumi-dashboard UPSTREAM=1
 ```
 
 Add `UPSTREAM=1` to also run the modules this one needs.
@@ -66,19 +66,19 @@ If an engine does not support a target, the runner stops before it runs anything
 
 - Account IDs in `account.yml` are placeholders (`000000000000`). Put in the real ones before the first run.
 - No module has been deployed to AWS yet. The tests use no AWS login, so they show that the code is consistent, not that AWS accepts it. Only `make preview` against a real account can check that.
-- The `cdk` engine and the example module `poc-cdk` have not been tried against AWS either.
-- `poc-compute` and `poc-dashboard` pass their unit tests. The IAM permissions of the Glue jobs and the Step Functions role are the most likely to need a small fix on the first real run.
+- The `cdk` engine and the example module `poc-cdk-bucket` have not been tried against AWS either.
+- `poc-pulumi-compute` and `poc-pulumi-dashboard` pass their unit tests. The IAM permissions of the Glue jobs and the Step Functions role are the most likely to need a small fix on the first real run.
 - Bootstrap creates a "parent role", but deploys do not use it yet. The role can only read and write the state bucket.
 - Pulumi runs with an empty config passphrase, because no stack has a secret. Change this before the first secret is added.
 - There is no CI pipeline yet.
-- `make preview` and `make deploy` of `poc-compute` download the Lambda layer packages from PyPI, so they need internet access. Downloads are kept in `.store/`.
+- `make preview` and `make deploy` of `poc-pulumi-compute` download the Lambda layer packages from PyPI, so they need internet access. Downloads are kept in `.store/`.
 
 ## Architecture
 
 ### The big picture
 
 ```
-make preview P=dl A=dev M=poc-bucket
+make preview P=dl A=dev M=poc-pulumi-bucket
                  |
                  v
         engine  (the driver)
@@ -89,7 +89,7 @@ make preview P=dl A=dev M=poc-bucket
       | reads settings              | runs
       v                             v
  workspace                     module code
-   platform                    platforms/datalake/modules/poc-bucket
+   platform                    platforms/datalake/modules/poc-pulumi-bucket
     -> account                   uses:     engine.pulumi.stack (cdk: engine.cdk.stack)
     -> module                    may use:  library/
                                      |
@@ -107,8 +107,8 @@ In one sentence: **workspace knows what exists, engine knows how to run it, plat
 |---|---|---|
 | Platform | A group of related things that are managed | `datalake` |
 | Account | One AWS account of the platform | `dev`, `uat`, `prod` |
-| Module | One piece of infrastructure | `poc-bucket` |
-| Stack | One module in one account | `dl-dev-poc-bucket-stack` |
+| Module | One piece of infrastructure | `poc-pulumi-bucket` |
+| Stack | One module in one account | `dl-dev-poc-pulumi-bucket-stack` |
 
 A stack name is always `<platform>-<account>-<module>-stack`.
 
@@ -132,17 +132,19 @@ pulumi-poc/
         │   ├── datalake-uat/account.yml
         │   └── datalake-prod/account.yml
         └── modules/
-            ├── poc-bucket/           # a module
+            ├── poc-pulumi-bucket/           # a module
             │   ├── module.yml        # module settings
             │   ├── module.py         # builds the stack
             │   ├── components/       # groups of resources
             │   └── tests/
-            ├── poc-compute/          # a module: Lambda, Glue, Step Functions
+            ├── poc-pulumi-compute/          # a module: Lambda, Glue, Step Functions
             │   ├── spec.py           # the settings that are the same in every account
             │   ├── handlers/         # code that runs in the Lambda functions
             │   └── jobs/             # code that runs in the Glue jobs
-            ├── poc-dashboard/        # a module: CloudWatch dashboard
-            └── poc-cdk/              # a module with engine `cdk`: it has its own environment and makefile
+            ├── poc-pulumi-dashboard/        # a module: CloudWatch dashboard
+            ├── poc-cdk-bucket/              # a module with engine `cdk`: it has its own makefile
+            ├── poc-cdk-compute/             # the same as poc-pulumi-compute, with CDK
+            └── poc-cdk-dashboard/           # the same as poc-pulumi-dashboard, with CDK
 ```
 
 ### workspace
@@ -155,7 +157,7 @@ pulumi-poc/
 - It builds the stack name in one place, so every tool uses the same name.
 - It merges settings in layers: **platform, then account, then module**. If the same setting appears twice, the later layer wins. This applies to `resources`, `tags` and `.env` files.
 
-`workspace/` also has a small package store (`PackageStore`). It downloads packages once and keeps them in `.store/`. `poc-compute` uses it to get the wheels for its Lambda layer and Glue jobs.
+`workspace/` also has a small package store (`PackageStore`). It downloads packages once and keeps them in `.store/`. `poc-pulumi-compute` uses it to get the wheels for its Lambda layer and Glue jobs.
 
 ### platform
 
@@ -181,8 +183,8 @@ account:
     parent_role: "PulumiPocDeployParentRole"
   resources:
     bucket:
-      poc-bucket:
-        name: "s3-stockland-sy-dl-d-pulumi-poc"
+      poc-pulumi-bucket:
+        name: "s3-stockland-sy-dl-d-poc-pulumi"
 ```
 
 **modules/** has one folder per module. Each module has:
@@ -191,7 +193,7 @@ account:
 - `module.py`: the stack, which builds the resources
 - `components/`: groups of related resources (for example `BucketUnit`)
 
-**The `poc-bucket` module** creates one S3 bucket. The security settings are fixed in code, so a settings change cannot make the bucket public:
+**The `poc-pulumi-bucket` module** creates one S3 bucket. The security settings are fixed in code, so a settings change cannot make the bucket public:
 
 - all public access is blocked
 - data is encrypted (SSE-S3)
@@ -199,21 +201,42 @@ account:
 
 **To add a new module**
 
-1. Create `platforms/datalake/modules/<name>/` with `module.yml`, `module.py`, `__main__.py` and `Pulumi.yaml` (copy `poc-bucket`). For a CDK module, copy `poc-cdk` instead (see Engine).
-2. Put the settings that differ per account in each `account.yml`. Things that are the same everywhere stay in code (see `poc-compute`).
+1. Create `platforms/datalake/modules/<name>/` with `module.yml`, `module.py`, `__main__.py` and `Pulumi.yaml` (copy `poc-pulumi-bucket`). For a CDK module, copy `poc-cdk-bucket` instead (see Engine).
+2. Put the settings that differ per account in each `account.yml`. Things that are the same everywhere stay in code (see `poc-pulumi-compute`).
 3. Write the resources in `components/`.
 4. Add tests in `tests/`.
 5. Run `make test`, then `make preview`.
 
-**The `poc-compute` and `poc-dashboard` modules** are a demo of what Pulumi can do beyond one bucket. The work they do is dummy. The structure is the point:
+**The `poc-pulumi-compute` and `poc-pulumi-dashboard` modules** are a demo of what Pulumi can do beyond one bucket. The work they do is dummy. The structure is the point:
 
-- `poc-compute` reads the bucket from `poc-bucket`. `PIPELINES` in `spec.py` is `(1, 2)`. Each number creates one pipeline: a Lambda function, a Glue job (Glue 5.0, Spark ETL) and a Step Functions state machine that runs the function first and then the job.
+- `poc-pulumi-compute` reads the bucket from `poc-pulumi-bucket`. `PIPELINES` in `spec.py` is `(1, 2)`. Each number creates one pipeline: a Lambda function, a Glue job (Glue 5.0, Spark ETL) and a Step Functions state machine that runs the function first and then the job.
 - The Lambda layer holds the packages listed in `WHEELS` in `spec.py` (pandas, numpy and what they need). Each wheel is fetched through `PackageStore` for the Lambda CPU (arm64). The Glue jobs get the same packages for x86_64, because Glue workers use a different CPU. A package with version `None` takes the latest version, so that layer can change between two runs. Pin the version to avoid this.
 - The Python runtime is the newest one the installed `pulumi-aws` knows. Upgrading `pulumi-aws` moves it, and the change shows in the pull request preview.
 - IAM roles are built from what each piece uses. The state machine role may call exactly its own function and job. A test checks that no policy has a `*` action.
-- `poc-dashboard` reads the `states/list` output of `poc-compute` and draws one block of widgets per state machine: execution counts and execution time. A new number in `PIPELINES` adds its widgets by itself. Alarms are not built yet.
+- `poc-pulumi-dashboard` reads the `states/list` output of `poc-pulumi-compute` and draws one block of widgets per state machine: execution counts and execution time. A new number in `PIPELINES` adds its widgets by itself. Alarms are not built yet.
 
 Settings of these two modules are in code, not in `account.yml`, because every account gets the same functions and jobs. Only names and the account differ, and both come from the stack.
+
+**The `poc-cdk-*` modules** build the same resources with AWS CDK, so the two engines can be timed on the same work. Names carry `poc-cdk` where the Pulumi ones carry `poc-pulumi`, so both sets can live in one account. Where CDK does it differently:
+
+- `poc-cdk-compute` and `poc-cdk-dashboard` read the outputs of their upstream stack with `self.upstream(...)` while the app synthesizes, so the upstream stack must be deployed first (`UPSTREAM=1` does that).
+- The Lambda layer and function code are CDK assets (uploaded to the CDK bootstrap bucket). The Glue script and wheels need their file names, so a `BucketDeployment` copies them into `poc-cdk-bucket`. The Pulumi module uploads every file as a bucket object.
+- Step Functions and the dashboard use the CDK constructs (`LambdaInvoke`, `GlueStartJobRun`, `Dashboard`), which grant their own IAM permissions.
+- The three modules share one conda environment, `dlcloud-poc-cdk`.
+
+**Timing the two engines**
+
+```bash
+# once: make bootstrap P=dl A=dev (Pulumi), cdk bootstrap for the account (CDK)
+make deploy P=dl A=dev M=poc-pulumi-dashboard UPSTREAM=1   # time it: bucket, compute, dashboard
+make destroy P=dl A=dev M=poc-pulumi-bucket DOWNSTREAM=1
+
+cd platforms/datalake/modules/poc-cdk-dashboard
+make deploy A=dev UPSTREAM=1
+make destroy A=dev DOWNSTREAM=1
+```
+
+Prefix a command with `time` to measure it. Run each one several times: the first Pulumi run and the first CDK run (asset upload) are slower than the next.
 
 ### library
 
@@ -259,10 +282,10 @@ library/
 
 **cdk** runs the `cdk` CLI on a module with `engine: cdk`, and reads `outputs` from CloudFormation. `engine/cdk/stack` has `StackFramework` and `StackProgram` for CDK modules, like the Pulumi side. A module may use them, but does not have to. The module decides how its app starts (`cdk.json`, or `app.py` without one). The CloudFormation stack name is `<platform>-<account>-<module>-stack`, or `cdk.stack_name` in `module.yml` to adopt a stack that already exists under another name. It refuses to run when the credentials belong to another account than `account.yml`.
 
-A CDK module owns its environment, so it can pin its own versions: `environment.yml` (conda env `dlcloud-<folder>`: Python, Node and `uv`), `requirements.in` / `requirements.txt`, `package.json` for the `cdk` CLI, and a `makefile` of its own. Work from the module folder; `poc-cdk` is the template to copy:
+A CDK module owns its environment, so it can pin its own versions: `environment.yml` (conda env `dlcloud-<folder>`: Python, Node and `uv`; the three `poc-cdk-*` modules share `dlcloud-poc-cdk`), `requirements.in` / `requirements.txt`, `package.json` for the `cdk` CLI, and a `makefile` of its own. Work from the module folder; `poc-cdk-bucket` is the template to copy:
 
 ```bash
-cd platforms/datalake/modules/poc-cdk
+cd platforms/datalake/modules/poc-cdk-bucket
 make env                 # create or update the conda environment
 make install             # Python packages with uv, the cdk CLI with npm
 make test                # tests of this module, in its environment
@@ -272,9 +295,9 @@ make lock                # after changing requirements.in
 
 The root `make test` skips every module that has an `environment.yml`.
 
-**What happens on `make deploy P=dl A=dev M=poc-bucket`**
+**What happens on `make deploy P=dl A=dev M=poc-pulumi-bucket`**
 
-1. `runner` reads the codes and finds the stack `dl-dev-poc-bucket-stack`.
+1. `runner` reads the codes and finds the stack `dl-dev-poc-pulumi-bucket-stack`.
 2. `workspace` loads the merged settings (platform, then account, then module).
 3. `pulumi` points the Pulumi command line at the dev state bucket.
 4. Pulumi runs `__main__.py`, which uses `StackProgram` to build the stack from `module.py`.

@@ -1,0 +1,8 @@
+module:
+  code: "poc-cdk-dashboard"
+  engine: "cdk"
+  description: "poc cdk cloudwatch dashboard of the poc-cdk-compute state machines"
+  upstream_modules:
+    - "poc-cdk-compute"
+  tags:
+    module_code: "poc-cdk-dashboard"

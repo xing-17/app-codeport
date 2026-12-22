@@ -6,6 +6,7 @@ import aws_cdk as cdk
 from constructs import Construct
 
 from engine.cdk.naming import resolve_stack_name
+from engine.cdk.outputs import fetch_outputs
 from workspace import StackContext
 
 
@@ -29,6 +30,11 @@ class StackFramework(cdk.Stack):
     ----------
     context (StackContext):
         Read-only configuration of this stack: `get_resources`, `region` ...
+
+    Methods:
+    ----------
+    upstream (dict[str, str]):
+        The outputs of a deployed upstream module's stack, e.g. `self.upstream("storage")`
 
     Example:
     ----------
@@ -75,3 +81,25 @@ class StackFramework(cdk.Stack):
         self.context: StackContext = context
         for _key, _value in context.get_tags().items():
             cdk.Tags.of(self).add(_key, _value)
+
+    def upstream(
+        self,
+        module: str,
+    ) -> dict[str, str]:
+        """
+        Outputs of an upstream CDK module's deployed stack in the same account, read from
+        CloudFormation while the app synthesizes, e.g. `self.upstream("storage")["BucketName"]`.
+
+        Raises NotFoundError if the module is not listed in this module's `upstream_modules`,
+        CdkError if its stack is not deployed.
+
+        """
+        _coord = self.context.upstream_stackcoord(module)
+        _cdk = self.context.platform.get_module(module).profile.cdk
+        _name: str = resolve_stack_name(
+            _coord,
+            account_id=self.context.account_id,
+            region=self.context.region,
+            template=_cdk.stack_name if _cdk else None,
+        )
+        return fetch_outputs(_name, self.context.region)

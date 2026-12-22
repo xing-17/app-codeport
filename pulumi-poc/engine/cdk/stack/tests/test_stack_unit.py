@@ -64,6 +64,25 @@ class TestStackFramework:
         _stack = _Stack(cdk.App(), _context())
         assert isinstance(_stack.synthesizer, cdk.CliCredentialsStackSynthesizer)
 
+    def test_upstream_reads_the_outputs_of_the_upstream_stack(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        _ctx = _context()
+        _ctx.upstream_stackcoord = COORD.with_module
+        _ctx.platform = SimpleNamespace(
+            get_module=lambda _m: SimpleNamespace(profile=SimpleNamespace(cdk=None))
+        )
+        _seen: list[tuple[str, str]] = []
+
+        def _fetch(stack_name: str, region: str) -> dict[str, str]:
+            _seen.append((stack_name, region))
+            return {"BucketName": "b"}
+
+        monkeypatch.setattr("engine.cdk.stack.framework.fetch_outputs", _fetch)
+        _stack = _Stack(cdk.App(), _ctx)
+        assert _stack.upstream("network") == {"BucketName": "b"}
+        assert _seen == [("dl-prod-network-stack", "ap-southeast-2")]
+
     def test_synthesizer_can_be_overridden(self):
         class _Own(StackFramework):
             pass

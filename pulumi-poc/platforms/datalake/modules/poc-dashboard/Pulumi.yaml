@@ -1,6 +1,0 @@
-name: poc-dashboard
-description: "poc cloudwatch dashboard of the poc-compute state machines"
-runtime:
-  name: python
-  options:
-    virtualenv: ../../../../.venv

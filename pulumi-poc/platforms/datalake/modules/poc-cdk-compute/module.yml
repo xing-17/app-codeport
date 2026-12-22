@@ -1,0 +1,8 @@
+module:
+  code: "poc-cdk-compute"
+  engine: "cdk"
+  description: "poc cdk compute resources: lambda, glue and step functions"
+  upstream_modules:
+    - "poc-cdk-bucket"
+  tags:
+    module_code: "poc-cdk-compute"

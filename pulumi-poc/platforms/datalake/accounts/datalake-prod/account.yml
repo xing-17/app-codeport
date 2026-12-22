@@ -13,9 +13,15 @@ account:
 
   resources:
     bucket:
-      poc-bucket: 
-        name: "s3-stockland-sy-dl-p-pulumi-poc"
+      poc-pulumi-bucket: 
+        name: "s3-stockland-sy-dl-p-poc-pulumi"
         region: "ap-southeast-2"
         tags:
           resource_level: "account"
-          resource_name: "s3-stockland-sy-dl-p-pulumi-poc"
+          resource_name: "s3-stockland-sy-dl-p-poc-pulumi"
+      poc-cdk-bucket:
+        name: "s3-stockland-sy-dl-p-poc-cdk"
+        region: "ap-southeast-2"
+        tags:
+          resource_level: "account"
+          resource_name: "s3-stockland-sy-dl-p-poc-cdk"

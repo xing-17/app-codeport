@@ -1,0 +1,6 @@
+name: poc-pulumi-dashboard
+description: "poc cloudwatch dashboard of the poc-pulumi-compute state machines"
+runtime:
+  name: python
+  options:
+    virtualenv: ../../../../.venv
